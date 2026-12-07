@@ -67,7 +67,7 @@ def evaluate(z):
    e+=c*V[s if c==1 else 1-s][king][i];m+=c*(175 if king else 100)
  return e+int(m*(24-(p|o).bit_count())/32)
 N=0;K=[None]*32
-LIMIT=10000
+LIMIT=12000
 def search(z,d,a,b,ply=0):
  global N
  N+=1
