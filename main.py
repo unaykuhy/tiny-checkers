@@ -20,7 +20,6 @@ for s in range(2):
   for j,q in T[s][i]:
    if q>=0:a[j-i,q-i]=a.get((j-i,q-i),0)|1<<i
  J.append([(u,v,m) for (u,v),m in a.items()])
-X=lambda b,n:b>>n if n>0 else b<<-n
 V=[[[175+14-abs(7-2*(2*(i%4)+i//4%2))-abs(7-2*(i//4)) if k else 100+3*(i//4 if s==0 else 7-i//4)+9*(i//4==(0 if s==0 else 7)) for i in range(32)] for k in range(2)] for s in range(2)]
 def parse(p,plies=0):
  b,s,h=p.split();s=int(s=='w');p=o=k=0
@@ -33,7 +32,9 @@ def parse(p,plies=0):
 def gen(z):
  p,o,k,s,h,t=z;out=[];mask=0;empty=4294967295^(p|o)
  for side in range(2):
-  for a,b,c in J[side]:mask|=(p if side==s else p&k)&c&X(o,a)&X(empty,b)
+  u=p if side==s else p&k
+  if u:
+   for a,b,c in J[side]:mask|=u&c&(o>>a if a>0 else o<<-a)&(empty>>b if b>0 else empty<<-b)
  bits=mask or p
  def jump(i,b,e,path):
   found=False
@@ -65,7 +66,7 @@ def evaluate(z):
    e+=c*V[s if c==1 else 1-s][king][i];m+=c*(175 if king else 100)
  return e+int(m*(24-(p|o).bit_count())/32)
 N=0;K=[None]*32
-LIMIT=12000
+LIMIT=10000
 def search(z,d,a,b,ply=0):
  global N
  N+=1
