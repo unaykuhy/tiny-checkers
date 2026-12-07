@@ -1,0 +1,103 @@
+import os,json,sys,urllib.request
+S=[chr(97+2*(i%4)+i//4%2)+str(i//4+1) for i in range(32)]
+T=[]
+for s in range(3):
+ a=[]
+ for i in range(32):
+  x=2*(i%4)+i//4%2;y=i//4;r=[]
+  for dy in ((1,) if s==0 else (-1,) if s==1 else (1,-1)):
+   for dx in (-1,1):
+    u=x+dx;v=y+dy
+    if 0<=u<8 and 0<=v<8:
+     j=v*4+u//2;u+=dx;v+=dy
+     r.append((j,v*4+u//2 if 0<=u<8 and 0<=v<8 else -1))
+  a.append(r)
+ T.append(a)
+V=[[[175+14-abs(7-2*(2*(i%4)+i//4%2))-abs(7-2*(i//4)) if k else 100+3*(i//4 if s==0 else 7-i//4)+9*(i//4==(0 if s==0 else 7)) for i in range(32)] for k in range(2)] for s in range(2)]
+def parse(p,plies=0):
+ b,s,h=p.split();s=int(s=='w');p=o=k=0
+ for i,c in enumerate(b):
+  if c!='.':
+   if (c.lower()=='w')==bool(s):p|=1<<i
+   else:o|=1<<i
+   if c.isupper():k|=1<<i
+ return p,o,k,s,int(h),400-plies
+def gen(z):
+ p,o,k,s,h,t=z;out=[];quiet=[];bits=p
+ def jump(i,b,e,path):
+  found=False
+  for j,q in T[2 if king else s][i]:
+   if q>=0 and e>>j&1 and not (b|e)>>q&1:
+    found=True;f=1<<q;ee=e^(1<<j);pp=path+(q,)
+    if not king and q//4==(7 if s==0 else 0):
+     out.append((pp,(ee,b|f,(k&(b|ee))|f,1-s,0,t-1),len(pp)-1))
+    else:jump(q,b,ee,pp)
+  if not found and len(path)>1:
+   f=1<<i;kk=(k&(b|e))|(f if king else 0)
+   out.append((path,(e,b|f,kk,1-s,0,t-1),len(path)-1))
+ while bits:
+  f=bits&-bits;bits-=f;i=f.bit_length()-1;king=bool(k&f);b=p^f
+  jump(i,b,o,(i,))
+  if not out:
+   for j,q in T[2 if king else s][i]:
+    a=1<<j
+    if not (p|o)&a:
+     kk=k&~f
+     if king or j//4==(7 if s==0 else 0):kk|=a
+     quiet.append(((i,j),(o,b|a,kk,1-s,h+1,t-1),0))
+ return out or quiet
+def evaluate(z):
+ p,o,k,s,h,t=z;e=m=0
+ for b,c in ((p,1),(o,-1)):
+  while b:
+   f=b&-b;b-=f;i=f.bit_length()-1;king=bool(k&f)
+   e+=c*V[s if c==1 else 1-s][king][i];m+=c*(175 if king else 100)
+ return e+m*(24-(p|o).bit_count())//32
+N=0
+LIMIT=12000
+def search(z,d,a,b,ply=0):
+ global N
+ N+=1
+ if N>LIMIT:raise RuntimeError
+ if z[4]>=40:return 0
+ key=z;old=H.get(key);alpha=a
+ if old and old[0]>=d:
+  v=old[1]
+  if old[2]==0 or old[2]==1 and v>=b or old[2]==-1 and v<=a:return v
+ moves=R if ply==0 else gen(z)
+ if not moves:return -100000+ply
+ if z[5]<=0:return 0
+ if d<=0 and (not moves[0][2] or d<=-8):return evaluate(z)
+ best=-200000;bm=None
+ moves.sort(key=lambda m:(old is not None and m[0]==old[3],m[2],(m[1][2]&m[1][1]).bit_count()),reverse=True)
+ for path,child,c in moves:
+  v=-search(child,d-1,-b,-a,ply+1) if bm is None else -search(child,d-1,-a-1,-a,ply+1)
+  if bm is not None and a<v<b:v=-search(child,d-1,-b,-a,ply+1)
+  if v>best:best=v;bm=path
+  a=max(a,v)
+  if a>=b:break
+ if len(H)<100000:H[key]=(d,best,1 if best>=b else -1 if best<=alpha else 0,bm)
+ return best
+def choose(position,legal,plies=0):
+ global H,N,R
+ if len(legal)==1:return legal[0]
+ z=parse(position,plies);allowed=set(legal)
+ R=[m for m in gen(z) if ''.join(S[i] for i in m[0]) in allowed]
+ if not R:return legal[0]
+ H={};N=0;answer=R[0][0]
+ for depth in range(2,13,2):
+  try:search(z,depth,-200000,200000)
+  except RuntimeError:break
+  answer=H[z][3]
+ return ''.join(S[i] for i in answer)
+def post(route,body):
+ req=urllib.request.Request(os.environ['MAKEFUN_ENV_URL']+route,json.dumps(body).encode(),{'Content-Type':'application/json'})
+ with urllib.request.urlopen(req) as res:return json.load(res)
+def main():
+ while True:
+  g=post('/game',{})
+  if g['status']=='done':break
+  while g['status']=='your_move':
+   g=post('/move',{'game':g['game'],'move':choose(g['position'],g['legal_moves'],g['plies'])})
+  print(g['game'],g['outcome'],g['reason'],file=sys.stderr)
+if __name__=='__main__':main()
