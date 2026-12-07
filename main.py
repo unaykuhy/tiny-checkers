@@ -29,7 +29,7 @@ def parse(p,plies=0):
    else:o|=1<<i
    if c.isupper():k|=1<<i
  return p,o,k,s,int(h),400-plies
-def gen(z):
+def gen(z,leaf=0):
  p,o,k,s,h,t=z;out=[];mask=0;empty=4294967295^(p|o)
  for side in range(2):
   u=p if side==s else p&k
@@ -57,6 +57,7 @@ def gen(z):
      kk=k&~f
      if king or j//4==(7 if s==0 else 0):kk|=a
      out.append(((i,j),(o,b|a,kk,1-s,h+1,t-1),0))
+     if leaf:return out
  return out
 def evaluate(z):
  p,o,k,s,h,t=z;e=m=0
@@ -76,7 +77,7 @@ def search(z,d,a,b,ply=0):
  if old and old[0]>=d:
   v=old[1]
   if old[2]==0 or old[2]==1 and v>=b or old[2]==-1 and v<=a:return v
- moves=R if ply==0 else gen(z)
+ moves=R if ply==0 else gen(z,d<=0)
  if not moves:return -100000+ply
  if z[5]<=0:return 0
  if d<=0 and (not moves[0][2] or d<=-8):return evaluate(z)
