@@ -64,7 +64,7 @@ def evaluate(z):
    f=b&-b;b-=f;i=f.bit_length()-1;king=bool(k&f)
    e+=c*V[s if c==1 else 1-s][king][i];m+=c*(175 if king else 100)
  return e+int(m*(24-(p|o).bit_count())/32)
-N=0
+N=0;K=[None]*32
 LIMIT=12000
 def search(z,d,a,b,ply=0):
  global N
@@ -80,22 +80,22 @@ def search(z,d,a,b,ply=0):
  if z[5]<=0:return 0
  if d<=0 and (not moves[0][2] or d<=-8):return evaluate(z)
  best=-200000;bm=None
- moves.sort(key=lambda m:(old is not None and m[0]==old[3],m[2],(m[1][2]&m[1][1]).bit_count()),reverse=True)
+ moves.sort(key=lambda m:(old is not None and m[0]==old[3],m[2],(m[1][2]&m[1][1]).bit_count(),m[0]==K[ply]),reverse=True)
  for path,child,c in moves:
   v=-search(child,d-1,-b,-a,ply+1) if bm is None else -search(child,d-1,-a-1,-a,ply+1)
   if bm is not None and a<v<b:v=-search(child,d-1,-b,-a,ply+1)
   if v>best:best=v;bm=path
   a=max(a,v)
-  if a>=b:break
+  if a>=b:K[ply]=path;break
  if len(H)<100000:H[key]=(d,best,1 if best>=b else -1 if best<=alpha else 0,bm)
  return best
 def choose(position,legal,plies=0):
- global H,N,R
+ global H,N,R,K
  if len(legal)==1:return legal[0]
  z=parse(position,plies);allowed=set(legal)
  R=[m for m in gen(z) if ''.join(S[i] for i in m[0]) in allowed]
  if not R:return legal[0]
- H={};N=0;answer=R[0][0]
+ H={};N=0;K=[None]*32;answer=R[0][0]
  for depth in range(2,13,2):
   try:search(z,depth,-200000,200000)
   except RuntimeError:break
