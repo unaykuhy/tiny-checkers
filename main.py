@@ -13,6 +13,14 @@ for s in range(3):
      r.append((j,v*4+u//2 if 0<=u<8 and 0<=v<8 else -1))
   a.append(r)
  T.append(a)
+J=[]
+for s in range(2):
+ a={}
+ for i in range(32):
+  for j,q in T[s][i]:
+   if q>=0:a[j-i,q-i]=a.get((j-i,q-i),0)|1<<i
+ J.append([(u,v,m) for (u,v),m in a.items()])
+X=lambda b,n:b>>n if n>0 else b<<-n
 V=[[[175+14-abs(7-2*(2*(i%4)+i//4%2))-abs(7-2*(i//4)) if k else 100+3*(i//4 if s==0 else 7-i//4)+9*(i//4==(0 if s==0 else 7)) for i in range(32)] for k in range(2)] for s in range(2)]
 def parse(p,plies=0):
  b,s,h=p.split();s=int(s=='w');p=o=k=0
@@ -23,7 +31,10 @@ def parse(p,plies=0):
    if c.isupper():k|=1<<i
  return p,o,k,s,int(h),400-plies
 def gen(z):
- p,o,k,s,h,t=z;out=[];quiet=[];bits=p
+ p,o,k,s,h,t=z;out=[];mask=0;empty=4294967295^(p|o)
+ for side in range(2):
+  for a,b,c in J[side]:mask|=(p if side==s else p&k)&c&X(o,a)&X(empty,b)
+ bits=mask or p
  def jump(i,b,e,path):
   found=False
   for j,q in T[2 if king else s][i]:
@@ -37,22 +48,22 @@ def gen(z):
    out.append((path,(e,b|f,kk,1-s,0,t-1),len(path)-1))
  while bits:
   f=bits&-bits;bits-=f;i=f.bit_length()-1;king=bool(k&f);b=p^f
-  jump(i,b,o,(i,))
-  if not out:
+  if mask:jump(i,b,o,(i,))
+  else:
    for j,q in T[2 if king else s][i]:
     a=1<<j
     if not (p|o)&a:
      kk=k&~f
      if king or j//4==(7 if s==0 else 0):kk|=a
-     quiet.append(((i,j),(o,b|a,kk,1-s,h+1,t-1),0))
- return out or quiet
+     out.append(((i,j),(o,b|a,kk,1-s,h+1,t-1),0))
+ return out
 def evaluate(z):
  p,o,k,s,h,t=z;e=m=0
  for b,c in ((p,1),(o,-1)):
   while b:
    f=b&-b;b-=f;i=f.bit_length()-1;king=bool(k&f)
    e+=c*V[s if c==1 else 1-s][king][i];m+=c*(175 if king else 100)
- return e+m*(24-(p|o).bit_count())//32
+ return e+int(m*(24-(p|o).bit_count())/32)
 N=0
 LIMIT=12000
 def search(z,d,a,b,ply=0):
@@ -89,6 +100,7 @@ def choose(position,legal,plies=0):
   try:search(z,depth,-200000,200000)
   except RuntimeError:break
   answer=H[z][3]
+  if abs(H[z][1])>90000:break
  return ''.join(S[i] for i in answer)
 def post(route,body):
  req=urllib.request.Request(os.environ['MAKEFUN_ENV_URL']+route,json.dumps(body).encode(),{'Content-Type':'application/json'})
