@@ -20,7 +20,7 @@ for s in range(2):
   for j,q in T[s][i]:
    if q>=0:a[j-i,q-i]=a.get((j-i,q-i),0)|1<<i
  J.append([(u,v,m) for (u,v),m in a.items()])
-V=[[[175+14-abs(7-2*(2*(i%4)+i//4%2))-abs(7-2*(i//4)) if k else 100+1*(i//4 if s==0 else 7-i//4)+9*(i//4==(0 if s==0 else 7)) for i in range(32)] for k in range(2)] for s in range(2)]
+V=[[[175+14-abs(7-2*(2*(i%4)+i//4%2))-abs(7-2*(i//4)) if k else 100+9*(i//4==(0 if s==0 else 7)) for i in range(32)] for k in range(2)] for s in range(2)]
 def parse(p,plies=0):
  b,s,h=p.split();s=int(s=='w');p=o=k=0
  for i,c in enumerate(b):
